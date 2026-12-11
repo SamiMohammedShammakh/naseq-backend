@@ -1,0 +1,1725 @@
+openapi: 3.1.0
+info:
+  title: NASEQ Store API
+  version: 1.1.0
+  summary: الواجهة البرمجية لمتجر نَسَق (المتجر، تطبيق الجوال، لوحة الإدارة)
+  description: 'كل المسارات تحت `/api` وتعيد JSON. الأخطاء بالشكل `{ "error": "رسالة عربية", "code": "OPTIONAL_CODE" }`.
+
+
+    **المبالغ** أعداد صحيحة بالوحدة الصغرى للعملة (`39900` = 399.00). العملة في `settings.store.currency`.
+
+
+    **الجلسة وCSRF:** أول طلب لأي مسار `/api` ينشئ جلسة مجهولة بكوكي `HttpOnly`.
+
+    `GET /api/session` يعيد رمز `csrf`؛ أرسله في الترويسة `X-CSRF-Token` مع كل طلب `POST/PUT/PATCH/DELETE`.
+
+    عند `403 CSRF` أعد طلب `/api/session` ثم كرّر الطلب مرة واحدة.
+
+
+    **النطاقات:** CORS يُفتح فقط للنطاقات في `ALLOWED_ORIGINS` (مع الكوكيز)، ولا يُفتح أبدًا لمسارات `/api/admin`.
+
+    أي طلب يغيّر البيانات ويحمل `Origin` غير مسموح يُرفض بـ `403 ORIGIN` حتى مع رمز CSRF صحيح.
+
+    تطبيق الجوال لا يرسل `Origin` فيعتمد على رمز CSRF.
+
+    '
+  license:
+    name: Proprietary
+servers:
+- url: http://localhost:3000
+  description: محلي (نسخة العرض)
+- url: https://naseq-api.onrender.com
+  description: مثال نشر على Render (غيّره لعنوانك)
+tags:
+- name: system
+- name: catalog
+  description: عام، بلا تسجيل دخول
+- name: cart
+  description: السلة والطلب
+- name: auth
+  description: دخول العملاء برمز البريد
+- name: account
+  description: يتطلب جلسة عميل
+- name: payments
+- name: admin
+  description: يتطلب جلسة إدارة (كوكي SameSite=Strict) + صلاحية؛ لا CORS
+components:
+  securitySchemes:
+    storeSession:
+      type: apiKey
+      in: cookie
+      name: naseq_sid
+      description: '`__Host-naseq_sid` في التشغيل التجاري'
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: naseq_admin
+      description: '`__Host-naseq_admin` في التشغيل التجاري'
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+    webhookSignature:
+      type: apiKey
+      in: header
+      name: Naseq-Signature
+      description: '`t=<unix>,v1=<hex HMAC-SHA256 of ''t.body''>` بمهلة 5 دقائق'
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 80
+        pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Category:
+      name: category
+      in: query
+      schema:
+        type: string
+        enum:
+        - clothing
+        - shoes
+        - accessories
+  responses:
+    BadRequest:
+      description: مدخلات غير صالحة
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: قيمة «العدد» يجب أن تكون عددًا صحيحًا بين 1 و48.
+    Unauthorized:
+      description: يلزم تسجيل الدخول (`AUTH`) أو إكمال التحقق الإضافي (`MFA_REQUIRED`)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: '`FORBIDDEN` صلاحية ناقصة، `CSRF` رمز غير صالح، `ORIGIN` نطاق غير مسموح، `MFA_SETUP_REQUIRED`'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: غير موجود
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooMany:
+      description: تجاوز حد المعدل (`RATE_LIMIT`)، مع ترويسة `Retry-After` بالثواني
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+          enum:
+          - AUTH
+          - MFA_REQUIRED
+          - MFA_SETUP_REQUIRED
+          - MFA_INVALID
+          - FORBIDDEN
+          - CSRF
+          - ORIGIN
+          - CORS
+          - RATE_LIMIT
+          - RESEND_COOLDOWN
+          - OTP_INVALID
+          - BAD_LOGIN
+          - BAD_SIGNATURE
+        retry_after:
+          type: integer
+    Media:
+      type: object
+      properties:
+        id:
+          type: integer
+        product_id:
+          type: integer
+        color_id:
+          type:
+          - integer
+          - 'null'
+        role:
+          type: string
+          enum:
+          - alone
+          - model
+          - detail
+          description: alone = القطعة وحدها، model = على العارض/القدم، detail = تفصيل
+        url_lg:
+          type: string
+          example: /media/demo/x-lg.webp
+          description: 'مسار نسبي: أضف عنوان الخادم في التطبيق'
+        url_sm:
+          type: string
+        url_avif:
+          type:
+          - string
+          - 'null'
+        width:
+          type: integer
+        height:
+          type: integer
+        alt:
+          type: string
+        is_primary:
+          type: integer
+          enum:
+          - 0
+          - 1
+        illustrative:
+          type: integer
+          enum:
+          - 0
+          - 1
+          description: يُعرض وسم «صورة توضيحية»
+    Color:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: أسود
+        hex:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+        stage_bg:
+          type:
+          - string
+          - 'null'
+        price:
+          type:
+          - integer
+          - 'null'
+          description: سعر مختلف لهذا اللون
+        in_stock:
+          type: boolean
+    Variant:
+      type: object
+      properties:
+        id:
+          type: integer
+        color_id:
+          type: integer
+        size:
+          type: string
+        sku:
+          type: string
+        stock:
+          type: integer
+          minimum: 0
+    ProductSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        slug:
+          type: string
+        name:
+          type: string
+        subtitle:
+          type: string
+        category:
+          type: string
+          enum:
+          - clothing
+          - shoes
+          - accessories
+        type:
+          type: string
+        price:
+          type: integer
+        compare_price:
+          type:
+          - integer
+          - 'null'
+        featured:
+          type: boolean
+        colors:
+          type: array
+          items:
+            $ref: '#/components/schemas/Color'
+        sizes:
+          type: array
+          items:
+            type: string
+        in_stock:
+          type: boolean
+        image:
+          oneOf:
+          - $ref: '#/components/schemas/Media'
+          - type: 'null'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/Media'
+        has3d:
+          type: boolean
+    ProductDetail:
+      allOf:
+      - $ref: '#/components/schemas/ProductSummary'
+      - type: object
+        properties:
+          description:
+            type: string
+            description: نص عادي؛ **غامق** والفقرات بسطر فارغ
+          size_guide:
+            type: string
+          model3d_url:
+            type:
+            - string
+            - 'null'
+          variants:
+            type: array
+            items:
+              $ref: '#/components/schemas/Variant'
+    ProductPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        total:
+          type: integer
+        page:
+          type: integer
+        pages:
+          type: integer
+        limit:
+          type: integer
+    CartItem:
+      type: object
+      required:
+      - variant_id
+      - qty
+      properties:
+        variant_id:
+          type: integer
+          minimum: 1
+        qty:
+          type: integer
+          minimum: 1
+          maximum: 10
+    Zone:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        fee:
+          type: integer
+        free_over:
+          type:
+          - integer
+          - 'null'
+        eta:
+          type: string
+    Quote:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              variant_id:
+                type: integer
+              name:
+                type: string
+              color:
+                type: string
+              size:
+                type: string
+              unit_price:
+                type: integer
+              qty:
+                type: integer
+              line_total:
+                type: integer
+              available:
+                type: integer
+              unavailable:
+                type: boolean
+        subtotal:
+          type: integer
+        shipping:
+          type: integer
+        total:
+          type: integer
+        currency:
+          type: string
+          example: TRY
+        zone:
+          oneOf:
+          - $ref: '#/components/schemas/Zone'
+          - type: 'null'
+        zones:
+          type: array
+          items:
+            $ref: '#/components/schemas/Zone'
+    CheckoutRequest:
+      type: object
+      required:
+      - name
+      - email
+      - phone
+      - zone_id
+      - payment_method
+      - address
+      - items
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 24
+          description: يُتحقق منه حسب بلد المتجر (store.phone_country). تركيا (نسخة العرض) — جوال يبدأ بـ 5 بأي صيغة (‎+90 5XX…‎، ‎05XX…‎، ‎5XX…‎) ويُحفظ ‎+90 5XX XXX XX XX‎.
+          example: +90 532 123 45 67
+        zone_id:
+          type: string
+        payment_method:
+          type: string
+          enum:
+          - cod
+          - test
+        display_currency:
+          type: string
+          enum:
+          - TRY
+          - USD
+          - SAR
+          default: TRY
+          description: عملة العرض التي كان العميل يتصفح بها (للمراجعة فقط). الطلب يُحاسَب ويُدفع بالليرة دائمًا، والسعر يُقرأ من الخادم وقت الطلب.
+        address:
+          type: object
+          required:
+          - city
+          - district
+          - street
+          properties:
+            city:
+              type: string
+            district:
+              type: string
+            street:
+              type: string
+            notes:
+              type: string
+        items:
+          type: array
+          maxItems: 30
+          items:
+            $ref: '#/components/schemas/CartItem'
+    Order:
+      type: object
+      properties:
+        number:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending_payment
+          - confirmed
+          - processing
+          - shipped
+          - delivered
+          - cancelled
+        status_label:
+          type: string
+        payment_method:
+          type: string
+        payment_status:
+          type: string
+          enum:
+          - unpaid
+          - pending
+          - paid
+          - failed
+          - refunded
+        subtotal:
+          type: integer
+        shipping:
+          type: integer
+        total:
+          type: integer
+        currency:
+          type: string
+          description: عملة المحاسبة والدفع (TRY)
+        display_currency:
+          type: string
+          description: عملة العرض وقت الطلب (للمراجعة فقط)
+        display_rate:
+          type: [integer, 'null']
+          description: سعر الصرف وقت الطلب بالميكرو-ليرة لكل وحدة (1 USD = 50 ₺ → 50000000)
+        display_total:
+          type: [integer, 'null']
+          description: الإجمالي التقريبي بعملة العرض بوحدتها الصغرى (لا يُحاسَب به)
+        carrier:
+          type: string
+        tracking_number:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+        created_at:
+          type: string
+paths:
+  /api/health:
+    get:
+      tags:
+      - system
+      summary: فحص الصحة (يُستثنى من تحويل HTTPS لفحص المنصة الداخلي)
+      responses:
+        '200':
+          description: سليم
+          content:
+            application/json:
+              example:
+                ok: true
+                env: production
+                db: true
+                uptime_s: 120
+        '503':
+          description: قاعدة البيانات لا تستجيب
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getHealth
+  /api/session:
+    get:
+      tags:
+      - system
+      summary: الجلسة ورمز CSRF وإعدادات المتجر العامة
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              example:
+                csrf: PEjWa2h69iYlIsUtNxfd6p6Sqw6s-bu2
+                user: null
+                settings:
+                  store:
+                    name: نَسَق
+                    currency: TRY
+                    currency_label: ₺
+                    minor_units: 2
+                  payments:
+                    cod: true
+                    test: true
+                  env: demo
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getSession
+  /api/categories:
+    get:
+      tags:
+      - catalog
+      summary: الأقسام مع عدد المنتجات المنشورة
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              example:
+              - slug: clothing
+                name: الملابس
+                sort: 1
+                products: 6
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getCategories
+  /api/home:
+    get:
+      tags:
+      - catalog
+      summary: أحدث 8 منتجات منشورة
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  latest:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ProductSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getHome
+  /api/products:
+    get:
+      tags:
+      - catalog
+      summary: قائمة المنتجات المنشورة (ترقيم + فلترة + بحث + ترتيب)
+      parameters:
+      - $ref: '#/components/parameters/Category'
+      - name: q
+        in: query
+        schema:
+          type: string
+          maxLength: 60
+        description: بحث في الاسم والوصف المختصر
+      - name: size
+        in: query
+        schema:
+          type: string
+        description: مقاس متوفر في المخزون
+      - name: color
+        in: query
+        schema:
+          type: string
+        description: اسم اللون
+      - name: min
+        in: query
+        schema:
+          type: integer
+      - name: max
+        in: query
+        schema:
+          type: integer
+      - name: featured
+        in: query
+        schema:
+          type: string
+          enum:
+          - '1'
+          - 'true'
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - new
+          - price_asc
+          - price_desc
+          default: new
+      - name: page
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+          default: 1
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 48
+          default: 12
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getProducts
+  /api/products/{slug}:
+    get:
+      tags:
+      - catalog
+      summary: تفاصيل منتج منشور (ألوان، مقاسات، مخزون لكل تركيبة، صور، دليل المقاسات)
+      parameters:
+      - $ref: '#/components/parameters/Slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getProductsSlug
+  /api/filters:
+    get:
+      tags:
+      - catalog
+      summary: خيارات الفلترة المتاحة (مقاسات، ألوان، نطاق السعر)
+      parameters:
+      - $ref: '#/components/parameters/Category'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              example:
+                sizes:
+                - S
+                - M
+                - L
+                colors:
+                - name: أسود
+                  hex: '#191918'
+                price:
+                  min: 12900
+                  max: 89900
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getFilters
+  /api/gallery/{category}:
+    get:
+      tags:
+      - catalog
+      summary: المنتجات المميزة لمشهد القسم وإعدادات المشهد
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - clothing
+          - shoes
+          - accessories
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getGalleryCategory
+  /api/cart/quote:
+    post:
+      tags:
+      - cart
+      summary: تسعير السلة على الخادم (الأسعار والشحن من قاعدة البيانات)
+      security:
+      - storeSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                items:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/CartItem'
+                zone_id:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooMany'
+      operationId: postCartQuote
+  /api/checkout:
+    post:
+      tags:
+      - cart
+      summary: إنشاء طلب وحجز المخزون في معاملة واحدة
+      security:
+      - storeSession: []
+        csrfToken: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 16
+          maxLength: 80
+          pattern: ^[A-Za-z0-9_-]+$
+        description: نفس المفتاح لنفس المحاولة يعيد نفس الطلب
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '201':
+          description: أُنشئ
+          content:
+            application/json:
+              example:
+                number: NSQ-10008
+                track_token: …
+                status: confirmed
+                replayed: false
+                next: /order/…
+        '200':
+          description: تكرار لنفس المفتاح (replayed=true)
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: نفد المخزون أو تغيّر محتوى الطلب مع نفس المفتاح
+        '429':
+          $ref: '#/components/responses/TooMany'
+      operationId: postCheckout
+  /api/orders/track/{token}:
+    get:
+      tags:
+      - cart
+      summary: تتبع طلب ضيف برابط عشوائي (192 بت)
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 20
+          maxLength: 64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getOrdersTrackToken
+  /api/auth/otp/request:
+    post:
+      tags:
+      - auth
+      summary: طلب رمز دخول/تسجيل يصل فعليًا إلى البريد (6 أرقام، 10 دقائق، 60 ثانية بين الطلبات، حدود لكل IP وبريد في الربع ساعة والساعة، وحد يومي عام MAIL_DAILY_CAP). الاستجابة متطابقة سواء البريد مسجّل أم لا
+      security:
+      - storeSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 160
+                  description: يُطبَّع (قص المسافات وحروف صغيرة)؛ الأسطر الجديدة والعناوين المتعددة مرفوضة
+                lang:
+                  type: string
+                  enum:
+                  - ar
+                  - tr
+                  - en
+                  default: ar
+                  description: لغة رسالة البريد
+      responses:
+        '200':
+          description: أُرسل (الموضوع لا يحوي الرمز)
+          content:
+            application/json:
+              example:
+                ok: true
+                sent_to: name@example.com
+                expires_in: 600
+                resend_after: 60
+                max_attempts: 5
+                dev_mailbox: false
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          description: RATE_LIMIT أو RESEND_COOLDOWN (retry_after) أو DAILY_LIMIT (الحد اليومي العام) برسالة عربية مفهومة
+        '502':
+          description: MAIL_FAILED — تعذّر الإرسال (رسالة عامة، والسبب يُسجَّل بلا رمز)
+        '503':
+          description: MAIL_NOT_CONFIGURED — لا مزوّد بريد مضبوط (الإنتاج لا يرجع لصندوق العرض)
+      operationId: postAuthOtpRequest
+  /api/auth/otp/verify:
+    post:
+      tags:
+      - auth
+      summary: التحقق من الرمز (5 محاولات، مقارنة بزمن ثابت، لمرة واحدة) وتدوير الجلسة. بريد جديد يُنشئ حسابًا عند أول تحقق ناجح بالاسم وموافقة صريحة على الخصوصية (KVKK)
+      security:
+      - storeSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - code
+              properties:
+                email:
+                  type: string
+                code:
+                  type: string
+                  pattern: ^\d{6}$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                  description: مطلوب لإنشاء حساب جديد
+                consent:
+                  type: boolean
+                  description: موافقة صريحة على سياسة الخصوصية (true) لإنشاء حساب جديد
+      responses:
+        '200':
+          description: 'دخل (ok: true، created، csrf الجديد) — أو لبريد جديد بلا اسم/موافقة: ok: false، profile_required: true والرمز يبقى صالحًا'
+          content:
+            application/json:
+              example:
+                ok: true
+                csrf: …
+        '400':
+          description: '`OTP_INVALID`'
+      operationId: postAuthOtpVerify
+  /api/auth/logout:
+    post:
+      tags:
+      - auth
+      security:
+      - storeSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAuthLogout
+      summary: إنشاء/تنفيذ /api/auth/logout
+  /api/dev/mailbox:
+    get:
+      tags:
+      - auth
+      summary: صندوق بريد العرض (نسخة العرض فقط؛ 404 في التجاري)
+      parameters:
+      - name: email
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getDevMailbox
+  /api/account/orders:
+    get:
+      tags:
+      - account
+      security:
+      - storeSession: []
+      summary: طلبات العميل الحالي فقط (آخر 50)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: getAccountOrders
+  /api/account/orders/{number}:
+    get:
+      tags:
+      - account
+      security:
+      - storeSession: []
+      parameters:
+      - name: number
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          description: غير موجود أو ليس لهذا العميل (يُسجَّل في سجل الأمان)
+      operationId: getAccountOrdersNumber
+      summary: قراءة /api/account/orders/{number}
+  /api/account/profile:
+    put:
+      tags:
+      - account
+      security:
+      - storeSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: putAccountProfile
+      summary: تحديث /api/account/profile
+  /api/payments/webhook:
+    post:
+      tags:
+      - payments
+      summary: إشعار مزوّد الدفع (موقّع؛ بلا جلسة ولا CSRF)
+      security:
+      - webhookSignature: []
+      requestBody:
+        content:
+          application/json:
+            example:
+              id: evt_x
+              type: payment.succeeded
+              data:
+                intent_id: pi_x
+                amount: 39900
+                currency: TRY
+      responses:
+        '200':
+          description: 'result: processed | duplicate | amount_mismatch | unknown_intent'
+        '400':
+          description: '`BAD_SIGNATURE`'
+      operationId: postPaymentsWebhook
+  /api/pay/test/{intent}:
+    get:
+      tags:
+      - payments
+      summary: صفحة الدفع التجريبي (نسخة العرض فقط)
+      parameters:
+      - name: intent
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+        '404':
+          description: في التجاري أو غير موجود
+      operationId: getPayTestIntent
+    post:
+      tags:
+      - payments
+      security:
+      - storeSession: []
+        csrfToken: []
+      parameters:
+      - name: intent
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                outcome:
+                  type: string
+                  enum:
+                  - succeeded
+                  - failed
+                  - cancelled
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postPayTestIntent
+      summary: إنشاء/تنفيذ /api/pay/test/{intent}
+  /api/admin/login:
+    post:
+      tags:
+      - admin
+      summary: دخول الإدارة (10/15د لكل IP، 5/15د لكل بريد)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - email
+              - password
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              example:
+                ok: true
+                csrf: …
+                mfa: false
+                mfa_setup_required: false
+        '401':
+          description: '`BAD_LOGIN`'
+        '429':
+          $ref: '#/components/responses/TooMany'
+      operationId: postAdminLogin
+  /api/admin/mfa/verify:
+    post:
+      tags:
+      - admin
+      summary: رمز TOTP بعد كلمة المرور
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: '`MFA_INVALID`'
+      operationId: postAdminMfaVerify
+  /api/admin/logout:
+    post:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminLogout
+      summary: إنشاء/تنفيذ /api/admin/logout
+  /api/admin/status:
+    get:
+      tags:
+      - admin
+      summary: حالة الدخول للوحة الإدارة (200 دائمًا، بلا بيانات)
+      operationId: getAdminStatus
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              example:
+                signed_in: false
+                mfa_pending: false
+  /api/admin/me:
+    get:
+      tags:
+      - admin
+      summary: المستخدم الحالي وصلاحياته
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      operationId: getAdminMe
+  /api/admin/mfa/setup:
+    post:
+      tags:
+      - admin
+      summary: سر TOTP ورمز QR
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminMfaSetup
+  /api/admin/mfa/enable:
+    post:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminMfaEnable
+      summary: إنشاء/تنفيذ /api/admin/mfa/enable
+  /api/admin/password:
+    post:
+      tags:
+      - admin
+      summary: تغيير كلمة المرور (يُنهي الجلسات الأخرى)
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminPassword
+  /api/admin/overview:
+    get:
+      tags:
+      - admin
+      summary: إحصاءات الفترة والمخزون المنخفض
+      security:
+      - adminSession: []
+      parameters:
+      - name: days
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 365
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminOverview
+  /api/admin/products:
+    get:
+      tags:
+      - admin
+      summary: منتجات (صلاحية products)
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getAdminProducts
+    post:
+      tags:
+      - admin
+      summary: إنشاء منتج بألوانه ومتغيراته
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '201':
+          description: أُنشئ
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: postAdminProducts
+  /api/admin/products/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '404':
+          $ref: '#/components/responses/NotFound'
+      operationId: getAdminProductsId
+      summary: قراءة /api/admin/products/{id}
+    put:
+      tags:
+      - admin
+      summary: تعديل (يسجّل تغيير السعر والمخزون في سجل التدقيق)
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: putAdminProductsId
+  /api/admin/products/{id}/status:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminProductsIdStatus
+      summary: إنشاء/تنفيذ /api/admin/products/{id}/status
+  /api/admin/products/{id}/media:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+      - admin
+      summary: رفع صورة (multipart؛ يُعاد ترميزها WebP/AVIF وتُحذف EXIF)
+      security:
+      - adminSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                role:
+                  type: string
+                  enum:
+                  - alone
+                  - model
+                  - detail
+                color_id:
+                  type: integer
+                illustrative:
+                  type: string
+                source:
+                  type: string
+                license:
+                  type: string
+                alt:
+                  type: string
+      responses:
+        '201':
+          description: OK
+        '413':
+          description: أكبر من 12MB
+      operationId: postAdminProductsIdMedia
+  /api/admin/products/{id}/media-order:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminProductsIdMediaOrder
+      summary: إنشاء/تنفيذ /api/admin/products/{id}/media-order
+  /api/admin/products/{id}/model:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+      - admin
+      summary: رفع GLB (يُفحص التوقيع، 20MB)
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminProductsIdModel
+    delete:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: deleteAdminProductsIdModel
+      summary: حذف /api/admin/products/{id}/model
+  /api/admin/media/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    patch:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: patchAdminMediaId
+      summary: تعديل جزئي /api/admin/media/{id}
+    delete:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: deleteAdminMediaId
+      summary: حذف /api/admin/media/{id}
+  /api/admin/galleries:
+    get:
+      tags:
+      - admin
+      summary: المعارض (صلاحية galleries)
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminGalleries
+  /api/admin/galleries/{category}:
+    put:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - clothing
+          - shoes
+          - accessories
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: putAdminGalleriesCategory
+      summary: تحديث /api/admin/galleries/{category}
+  /api/admin/home:
+    put:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: putAdminHome
+      summary: تحديث /api/admin/home
+  /api/admin/uploads:
+    post:
+      tags:
+      - admin
+      summary: رفع صورة للرئيسية أو الشعار
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminUploads
+  /api/admin/orders:
+    get:
+      tags:
+      - admin
+      summary: الطلبات (صلاحية orders)
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminOrders
+  /api/admin/orders/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminOrdersId
+      summary: قراءة /api/admin/orders/{id}
+    patch:
+      tags:
+      - admin
+      summary: تغيير الحالة/شركة الشحن/رقم التتبع (انتقالات مسموحة فقط)
+      security:
+      - adminSession: []
+        csrfToken: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                carrier:
+                  type: string
+                tracking_number:
+                  type: string
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: patchAdminOrdersId
+  /api/admin/settings:
+    get:
+      tags:
+      - admin
+      summary: الإعدادات (صلاحية settings)
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminSettings
+  /api/admin/settings/{section}:
+    put:
+      tags:
+      - admin
+      summary: store/brand/contact/policies/shipping (settings) — payments (صلاحية payments)
+      security:
+      - adminSession: []
+        csrfToken: []
+      parameters:
+      - name: section
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - store
+          - brand
+          - contact
+          - policies
+          - shipping
+          - payments
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: putAdminSettingsSection
+  /api/admin/exchange-rates:
+    get:
+      tags:
+      - admin
+      summary: أسعار الصرف للعرض التقريبي (صلاحية settings). الليرة عملة الأساس والمحاسبة
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: '{base, auto_enabled, currencies: [{code, label, name, rate, rate_per_unit, source, updated_at}]}'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getAdminExchangeRates
+  /api/admin/exchange-rates/{code}:
+    put:
+      tags:
+      - admin
+      summary: تعديل سعر صرف يدويًا (USD أو SAR). صفر/سالب ← 400، تغيّر أكبر من 25% دون confirm ← 409 RATE_JUMP. يُسجَّل في التدقيق
+      security:
+      - adminSession: []
+        csrfToken: []
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - USD
+          - SAR
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - rate
+              properties:
+                rate:
+                  type: string
+                  example: '42.5'
+                  description: كم ليرة تساوي وحدة واحدة (حتى 6 خانات عشرية)
+                confirm:
+                  type: boolean
+                  description: تأكيد تغيّر أكبر من 25%
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: RATE_JUMP — يتطلب confirm
+      operationId: putAdminExchangeRate
+  /api/admin/exchange-rates/refresh:
+    post:
+      tags:
+      - admin
+      summary: تحديث تلقائي اختياري من مزوّد أسعار (معطّل ما لم يُضبط RATES_API_KEY ← 400 AUTO_RATES_OFF). التغيّر الشاذ يحتاج confirm
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: RATE_JUMP
+        '502':
+          description: تعذّر الاتصال بالمزوّد
+      operationId: refreshAdminExchangeRates
+  /api/admin/users:
+    get:
+      tags:
+      - admin
+      summary: المالك فقط
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      operationId: getAdminUsers
+    post:
+      tags:
+      - admin
+      summary: إضافة موظف بصلاحيات
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '201':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: postAdminUsers
+  /api/admin/users/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    patch:
+      tags:
+      - admin
+      summary: تعديل الصلاحيات أو الإيقاف (المالك فقط)
+      security:
+      - adminSession: []
+        csrfToken: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: patchAdminUsersId
+  /api/admin/audit:
+    get:
+      tags:
+      - admin
+      summary: سجل التدقيق والأمان (صلاحية audit)
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminAudit
+  /api/admin/categories:
+    get:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminCategories
+      summary: قراءة /api/admin/categories
+  /api/admin/sizes:
+    get:
+      tags:
+      - admin
+      security:
+      - adminSession: []
+      responses:
+        '200':
+          description: OK
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      operationId: getAdminSizes
+      summary: قراءة /api/admin/sizes
+security:
+- {}

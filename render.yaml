@@ -1,0 +1,47 @@
+# Render Blueprint — New → Blueprint → اختر هذا المستودع.
+# الإعداد الافتراضي: نسخة عرض مستضافة للتسليم (بيانات تجريبية تُبنى تلقائيًا، الدفع تجريبي).
+# للتشغيل التجاري راجع docs/DEPLOY_BACKEND.md (APP_ENV=production + قرص دائم + SMTP + create-owner).
+services:
+  - type: web
+    name: naseq-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free            # الخطة المجانية: قرص مؤقت، يُعاد بناء بيانات العرض بعد كل إعادة تشغيل
+    region: frankfurt
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: demo
+      - key: DEMO_PUBLIC
+        value: "1"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: TRUST_PROXY
+        value: "1"           # 2 إذا كانت الواجهة تمر عبر وكيل Netlify
+      - key: DB_PATH
+        value: /var/data/demo.db
+      - key: MEDIA_DIR
+        value: /var/data/demo-media
+      - key: PUBLIC_URL
+        sync: false          # https://naseq-api.onrender.com
+      - key: ALLOWED_ORIGINS
+        sync: false          # https://naseq.netlify.app
+      - key: ADMIN_ORIGINS
+        sync: false          # https://naseq.netlify.app (لوحة الإدارة عبر وكيل Netlify)
+      - key: CROSS_SITE_COOKIES
+        value: "0"           # 1 فقط في وضع الواجهة المباشر (بلا وكيل)
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: OTP_PEPPER
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      - key: BACKUP_KEY
+        generateValue: true
+      - key: DEMO_OWNER_PASSWORD
+        sync: false
+      - key: DEMO_STAFF_PASSWORD
+        sync: false
+      - key: DEMO_CATALOG_PASSWORD
+        sync: false

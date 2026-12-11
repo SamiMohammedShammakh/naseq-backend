@@ -1,0 +1,12 @@
+node_modules
+.env
+.env.*
+!.env.example
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.naseqbak
+web/dist/
+dist/

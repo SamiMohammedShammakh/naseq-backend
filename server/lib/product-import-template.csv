@@ -1,0 +1,7 @@
+category,code,name,subtitle,description,color,color_hex,size,sku,price_try,compare_price_try,stock,images,model_images,image_license,source_name,source_url,stage_bg,size_guide
+clothing,EX-SHIRT-01,مثال — قميص كتان,كتان 100%,احذف صفوف المثال قبل الاستيراد,أبيض,#F7F5F0,S,,1299.90,,4,ex-shirt-01_white_1.jpg|ex-shirt-01_white_2.jpg,ex-shirt-01_white_model.jpg,تصريح كتابي من المورد بتاريخ ...,اسم المورد,https://example.com/catalog/ex-shirt-01,,
+clothing,EX-SHIRT-01,مثال — قميص كتان,كتان 100%,,أبيض,#F7F5F0,M,,1299.90,,6,,,,,,,
+clothing,EX-SHIRT-01,مثال — قميص كتان,كتان 100%,,أزرق,#A9C1D6,M,,1299.90,,,ex-shirt-01_blue_1.jpg,,,,,,
+shoes,EX-LOAFER-01,مثال — حذاء لوفر,جلد طبيعي,,بني,#6B4A33,42,,2499,,,ex-loafer-01_brown_side.jpg|ex-loafer-01_brown_top.jpg,ex-loafer-01_brown_onfoot.jpg,تصوير المحل,المحل,,,
+accessories,EX-BAG-01,مثال — حقيبة كتف,جلد صناعي,,أسود,#191918,مقاس واحد,,899,,3,ex-bag-01_black.png,,تصوير المحل,المحل,,#545B46,
+accessories,EX-BAG-01,مثال — حقيبة كتف,جلد صناعي,,عنابي,#69323E,مقاس واحد,,899,,2,ex-bag-01_burgundy.png,,,,,#CAB39A,

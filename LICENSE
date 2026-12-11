@@ -1,0 +1,16 @@
+Copyright (c) 2026 NASEQ (نَسَق) project owner. All rights reserved.
+
+This repository is published for review as part of a professional development
+program submission. No license is granted to copy, modify, distribute, or use
+this software or its brand assets (the NASEQ name, logo and identity) for any
+purpose other than evaluating the submission, without prior written permission
+from the copyright holder.
+
+Third-party components keep their own licenses (see docs/ASSETS_LICENSES.md
+where present): fonts under SIL Open Font License 1.1; npm dependencies under
+their respective licenses (MIT, Apache-2.0, ...).
+
+---
+جميع الحقوق محفوظة لصاحب مشروع نَسَق. المستودع منشور للمراجعة ضمن تسليم برنامج تطوير
+مهني، ولا يُمنح أي ترخيص لنسخه أو تعديله أو استخدامه أو استخدام هوية نَسَق لغير التقييم
+دون إذن كتابي. المكوّنات الخارجية تبقى بتراخيصها.

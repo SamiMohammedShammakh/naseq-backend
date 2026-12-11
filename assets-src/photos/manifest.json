@@ -1,0 +1,115 @@
+{
+  "note": "صور منتجات نسخة العرض. كل الصور مولّدة أو مشتقة ومُراجعة مقابل المنتج، وتظهر للعميل موسومة «صورة توضيحية (مولّدة)». ضع صور المحل الفعلية بدلًا منها عبر لوحة الإدارة أو الاستيراد.",
+  "photos": [
+    {
+      "file": "essential-cotton-tee__ivory__model.jpg",
+      "product": "essential-cotton-tee",
+      "color": "عاجي",
+      "role": "model",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، الدفعة التجريبية 2026-12-03، بوصف ثابت للعارض والوقفة والإضاءة",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "العارض الثابت؛ تيشيرت عاجي بياقة دائرية وقصّة مريحة — يطابق صورة القطعة وحدها"
+    },
+    {
+      "file": "essential-cotton-tee__ivory__flat.jpg",
+      "product": "essential-cotton-tee",
+      "color": "عاجي",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ تصوير مانيكان شفاف أمامي على الخلفية الرملية نفسها",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "اللون عاجي، الياقة دائرية مضلّعة، أكمام قصيرة، طول حتى الورك — مطابق لصورة العارض"
+    },
+    {
+      "file": "cotton-overshirt-jacket__olive__model.jpg",
+      "product": "cotton-overshirt-jacket",
+      "color": "زيتوني",
+      "role": "model",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، الدفعة التجريبية 2026-12-03، بوصف ثابت للعارض والوقفة والإضاءة",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "العارض الثابت؛ أوفرشيرت زيتوني بجيبين بأغطية وأزرار داكنة"
+    },
+    {
+      "file": "cotton-overshirt-jacket__olive__flat.jpg",
+      "product": "cotton-overshirt-jacket",
+      "color": "زيتوني",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ مانيكان شفاف أمامي",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "زيتوني، ياقة قميص، أزرار داكنة، جيبان صدريان بأغطية، أكمام بأساور — مطابق لصورة العارض"
+    },
+    {
+      "file": "long-wool-coat__camel__model.jpg",
+      "product": "long-wool-coat",
+      "color": "جملي",
+      "role": "model",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، الدفعة التجريبية 2026-12-03، بوصف ثابت للعارض والوقفة والإضاءة",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "العارض الثابت؛ معطف جملي مزدوج بستة أزرار ينتهي فوق الركبة"
+    },
+    {
+      "file": "long-wool-coat__camel__flat.jpg",
+      "product": "long-wool-coat",
+      "color": "جملي",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ مانيكان شفاف أمامي",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "جملي، صفّان من ثلاثة أزرار، ياقة عريضة، الطول فوق الركبة — مطابق لصورة العارض (وُصف المنتج بهذا الطول)"
+    },
+    {
+      "file": "classic-leather-sneaker__ivory-burgundy__side.png",
+      "product": "classic-leather-sneaker",
+      "color": "عاجي وعنابي",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ جانبية على خلفية بيضاء ثم فُرّغت محليًا (rembg isnet-general-use) إلى PNG شفاف",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "جلد عاجي بكعب عنابي ونعل أبيض مخيط"
+    },
+    {
+      "file": "polished-leather-loafer__dark-brown__side.png",
+      "product": "polished-leather-loafer",
+      "color": "بني داكن",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ جانبية مفرّغة (rembg)",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "لوفر جلد بني داكن بنعل جلدي وكعب منخفض"
+    },
+    {
+      "file": "suede-chelsea-boot__sand-brown__side.png",
+      "product": "suede-chelsea-boot",
+      "color": "بني رملي",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ جانبية مفرّغة (rembg)",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "سويد بني رملي بجوانب مطاطية بنية ونعل داكن"
+    },
+    {
+      "file": "leather-crossbody-bag__cognac__front.png",
+      "product": "leather-crossbody-bag",
+      "color": "كونياك",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مولّدة: Figma AI (gpt-image-2.5-flare)، دفعة 2026-12-04 (نسخة العرض التركية)؛ أمامية مفرّغة (rembg)",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "جلد كونياك بقفل ذهبي وحزام قابل للتعديل"
+    },
+    {
+      "file": "leather-crossbody-bag__burgundy__front.png",
+      "product": "leather-crossbody-bag",
+      "color": "عنابي",
+      "role": "alone",
+      "kind": "ai",
+      "source": "مشتقة من صورة الكونياك نفسها: تلوين رقمي للجلد فقط (الأجزاء الذهبية محفوظة) حتى تتطابق الزاوية والإطار بين اللونين",
+      "license": "ملك صاحب المشروع (مولّدة من حسابه في Figma) — للعرض والتدريب؛ تُوسم للعميل «صورة توضيحية (مولّدة)»",
+      "review": "اللون عنابي؛ الشكل والزاوية والقفل مطابقة تمامًا للون الكونياك"
+    }
+  ]
+}

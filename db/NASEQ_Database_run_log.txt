@@ -1,0 +1,488 @@
+# NASEQ_Database.sql — temiz PostgreSQL 16.16 veri tabanında çalıştırma kaydı (2026-12-09)
+# Komut: psql -v ON_ERROR_STOP=1 -d naseq_t -f NASEQ_Database.sql   -> exit 0, hata yok
+# İkinci çalıştırma (şemayı silip yeniden kurar): exit 0, çıktı birinciyle aynı (DROP bildirimleri hariç)
+# Sonuç: 17 tablo, 3 görünüm, 3 tetikleyici, 5 fonksiyon, 44 indeks, 12 yabancı anahtar, 42 CHECK
+# ------------------------------------------------------------------------------------------
+SET
+psql:/tmp/n.sql:30: NOTICE:  schema "naseq" does not exist, skipping
+DROP SCHEMA
+CREATE SCHEMA
+SET
+SET
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE TABLE
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+COMMENT
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+CREATE FUNCTION
+CREATE TRIGGER
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+INSERT 0 1
+ setval 
+--------
+      3
+(1 row)
+
+ setval 
+--------
+      5
+(1 row)
+
+ setval 
+--------
+      7
+(1 row)
+
+ setval 
+--------
+      8
+(1 row)
+
+ setval 
+--------
+     29
+(1 row)
+
+ setval 
+--------
+     11
+(1 row)
+
+ setval 
+--------
+      5
+(1 row)
+
+ setval 
+--------
+      6
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+ setval 
+--------
+      1
+(1 row)
+
+CREATE VIEW
+CREATE VIEW
+CREATE VIEW
+
+=== 6 | İşlem örneği: sipariş oluşturma (stok önce / sonra) ===
+      sku       | stock_before 
+----------------+--------------
+ NSQ-TEE-01-1-M |            5
+(1 row)
+
+BEGIN
+psql:/tmp/n.sql:563: NOTICE:  Sipariş NSQ-TX-DEMO oluşturuldu: sku=NSQ-TEE-01-1-M adet=2
+DO
+COMMIT
+      sku       | stock_after 
+----------------+-------------
+ NSQ-TEE-01-1-M |           3
+(1 row)
+
+
+=== 7 | Tetikleyici: durum değişince audit_log kaydı + updated_at yenilenmesi ===
+UPDATE 1
+        action        | entity |                              details                               
+----------------------+--------+--------------------------------------------------------------------
+ order_status_changed | order  | {"to": "processing", "from": "confirmed", "number": "NSQ-TX-DEMO"}
+(1 row)
+
+   number    |   status   | updated_at_refreshed 
+-------------+------------+----------------------
+ NSQ-TX-DEMO | processing | t
+(1 row)
+
+
+=== Q1 | Son 5 sipariş: müşteri, kalem sayısı, adet (JOIN: orders, users, order_items) ===
+   number    |   status   | payment_method |   total   |      customer      | lines | units 
+-------------+------------+----------------+-----------+--------------------+-------+-------
+ NSQ-TX-DEMO | processing | cod            | ₺1.799,80 | sara@example.com   |     1 |     2
+ NSQ-100005  | cancelled  | cod            | ₺4.799,00 |                    |     1 |     1
+ NSQ-100004  | confirmed  | cod            | ₺4.199,00 | sara@example.com   |     1 |     1
+ NSQ-100003  | confirmed  | cod            | ₺1.799,80 |                    |     1 |     2
+ NSQ-100002  | processing | cod            | ₺3.299,00 | khaled@example.com |     1 |     1
+(5 rows)
+
+
+=== Q2 | Kategori bazında ciro (iptal edilenler hariç) (JOIN x4 + GROUP BY) ===
+  category   | orders | units |  revenue   
+-------------+--------+-------+------------
+ clothing    |      3 |     5 | ₺10.098,60
+ shoes       |      2 |     2 | ₺7.498,00
+ accessories |      1 |     1 | ₺2.899,00
+(3 rows)
+
+
+=== Q3 | Stok değeri kategori bazında; 20 adetten fazla stoklu kategoriler (GROUP BY + HAVING) ===
+ category | products | stock_units | stock_value 
+----------+----------+-------------+-------------
+ shoes    |        3 |          61 | ₺246.839,00
+ clothing |        3 |          44 | ₺154.381,20
+(2 rows)
+
+
+=== Q4 | Günlük satış, kümülatif toplam ve önceki güne göre fark (CTE + SUM OVER + LAG) ===
+    day     | day_total | running_total | change_vs_prev 
+------------+-----------+---------------+----------------
+ 2026-12-02 | ₺9.398,00 | ₺9.398,00     | 
+ 2026-12-03 | ₺3.299,00 | ₺12.697,00    | ₺-6.099,00
+ 2026-12-04 | ₺1.799,80 | ₺14.496,80    | ₺-1.499,20
+ 2026-12-05 | ₺4.199,00 | ₺18.695,80    | ₺2.399,20
+ 2026-12-10 | ₺1.799,80 | ₺20.495,60    | ₺-2.399,20
+(5 rows)
+
+
+=== Q5 | Her kategoride satılan adede göre ürün sıralaması (DENSE_RANK ... PARTITION BY) ===
+  category   |         product         | units_sold | rank_in_category 
+-------------+-------------------------+------------+------------------
+ clothing    | essential-cotton-tee    |          4 |                1
+ clothing    | long-wool-coat          |          1 |                2
+ clothing    | cotton-overshirt-jacket |          0 |                3
+ shoes       | classic-leather-sneaker |          1 |                1
+ shoes       | polished-leather-loafer |          1 |                1
+ shoes       | suede-chelsea-boot      |          1 |                1
+ accessories | leather-crossbody-bag   |          1 |                1
+(7 rows)
+
+
+=== Q6 | Hiç satılmamış yayındaki ürünler (ilişkili alt sorgu: NOT EXISTS) ===
+          slug           |   price   
+-------------------------+-----------
+ cotton-overshirt-jacket | ₺2.299,90
+ suede-chelsea-boot      | ₺4.799,00
+(2 rows)
+
+
+=== Q7 | Ortalama sipariş tutarının üzerindeki siparişler (skaler alt sorgu) ===
+   number   |  status   |   total   |  average  
+------------+-----------+-----------+-----------
+ NSQ-100001 | delivered | ₺9.398,00 | ₺4.099,12
+ NSQ-100004 | confirmed | ₺4.199,00 | ₺4.099,12
+(2 rows)
+
+
+=== Q8 | Sipariş durumlarının dağılımı ve yüzdesi (CTE + COUNT/SUM OVER) ===
+   status   | n | pct  
+------------+---+------
+ confirmed  | 2 | 33.3
+ processing | 2 | 33.3
+ cancelled  | 1 | 16.7
+ delivered  | 1 | 16.7
+(4 rows)
+
+
+=== Q9 | Renk popülerliği: satılan adet ve pay (SUM OVER ()) ===
+    color    | units | share_pct 
+-------------+-------+-----------
+ عاجي        |     4 |      50.0
+ بني داكن    |     1 |      12.5
+ جملي        |     1 |      12.5
+ عاجي وعنابي |     1 |      12.5
+ كونياك      |     1 |      12.5
+(5 rows)
+
+
+=== Q10 | Ödeme yöntemi ve ödeme durumuna göre siparişler (GROUP BY) ===
+ payment_method | payment_status | orders |   total    
+----------------+----------------+--------+------------
+ cod            | unpaid         |      5 | ₺15.896,60
+ test           | paid           |      1 | ₺9.398,00
+(2 rows)
+
+
+=== Q11 | Siparişler ve ödeme kayıtları (LEFT JOIN: ödeme kaydı olmayanlar da görünür) ===
+   number    | payment_method | provider | payment_record_status 
+-------------+----------------+----------+-----------------------
+ NSQ-100001  | test           | test     | succeeded
+ NSQ-100002  | cod            |          | 
+ NSQ-100003  | cod            |          | 
+ NSQ-100004  | cod            |          | 
+ NSQ-100005  | cod            |          | 
+ NSQ-TX-DEMO | cod            |          | 
+(6 rows)
+
+
+=== Q12 | Döviz kurları ve siparişlerin gösterim para birimi ===
+ currency | rate_per_unit | source |        updated         | orders_shown_in_currency 
+----------+---------------+--------+------------------------+--------------------------
+ SAR      |      13333333 | manual | 2026-12-09 15:41:33+03 |                        0
+ TRY      |       1000000 | base   | 2026-12-09 15:41:33+03 |                        6
+ USD      |      50000000 | manual | 2026-12-09 15:41:33+03 |                        0
+(3 rows)
+
+
+=== Q13 | Denetim kaydı: eylem bazında sayı (GROUP BY) ===
+        action        | n | first_day  
+----------------------+---+------------
+ demo_seeded          | 1 | 2026-12-09
+ order_status_changed | 1 | 2026-12-10
+(2 rows)
+
+
+=== Q14 | Görünümler: düşük stok (v_low_stock) ve sipariş kalem doğrulaması (v_order_summary) ===
+         product         |    color    | size |       sku       | stock 
+-------------------------+-------------+------+-----------------+-------
+ essential-cotton-tee    | عاجي        | XL   | NSQ-TEE-01-1-XL |     0
+ essential-cotton-tee    | عاجي        | S    | NSQ-TEE-01-1-S  |     0
+ suede-chelsea-boot      | بني رملي    | 44   | NSQ-CHB-06-1-44 |     0
+ cotton-overshirt-jacket | زيتوني      | M    | NSQ-OVS-02-1-M  |     1
+ classic-leather-sneaker | عاجي وعنابي | 43   | NSQ-SNK-04-1-43 |     2
+ long-wool-coat          | جملي        | M    | NSQ-COT-03-1-M  |     2
+ long-wool-coat          | جملي        | L    | NSQ-COT-03-1-L  |     2
+ polished-leather-loafer | بني داكن    | 41   | NSQ-LOF-05-1-41 |     2
+(8 rows)
+
+   number    | lines | units | items_match_subtotal 
+-------------+-------+-------+----------------------
+ NSQ-100001  |     2 |     2 | t
+ NSQ-100002  |     1 |     1 | t
+ NSQ-100003  |     1 |     2 | t
+ NSQ-100004  |     1 |     1 | t
+ NSQ-100005  |     1 |     1 | t
+ NSQ-TX-DEMO |     1 |     2 | t
+(6 rows)
+
+
+=== Q15 | Yürütme planı: katalog sorgusu (category_id, status, created_at) bileşik indeksini kullanabilir ===
+BEGIN
+SET
+                             QUERY PLAN                             
+--------------------------------------------------------------------
+ Index Scan Backward using idx_products_cat_status on products
+   Index Cond: ((category_id = 2) AND (status = 'published'::text))
+(2 rows)
+
+ROLLBACK
+
+=== 9 | CRUD örnekleri (categories) + bütünlük korumaları ===
+ categories_before 
+-------------------
+                 3
+(1 row)
+
+BEGIN
+ id |     slug      |     name      | sort 
+----+---------------+---------------+------
+  4 | test-kategori | Test Kategori |   99
+(1 row)
+
+INSERT 0 1
+ id |     slug      |     name      | sort 
+----+---------------+---------------+------
+  4 | test-kategori | Test Kategori |   99
+(1 row)
+
+ id |     slug      |          name          | sort 
+----+---------------+------------------------+------
+  4 | test-kategori | Test Kategori (güncel) |  100
+(1 row)
+
+UPDATE 1
+ id |     slug      
+----+---------------
+  4 | test-kategori
+(1 row)
+
+DELETE 1
+psql:/tmp/n.sql:727: NOTICE:  FOREIGN KEY korumasi: urunu olan kategori silinemedi (shoes)
+psql:/tmp/n.sql:727: NOTICE:  CHECK korumasi: negatif fiyat reddedildi
+psql:/tmp/n.sql:727: NOTICE:  UNIQUE korumasi: tekrar eden slug reddedildi
+psql:/tmp/n.sql:727: NOTICE:  Stok koruma tetikleyicisi: stok negatife dusurulemedi
+DO
+ROLLBACK
+ categories_after_rollback 
+---------------------------
+                         3
+(1 row)
+
+
+=== Tablo özeti (gerçek satır sayıları) ===
+    table_name     | row_count 
+-------------------+-----------
+ audit_log         |         2
+ categories        |         3
+ exchange_rates    |         3
+ media             |        11
+ order_items       |         7
+ orders            |         6
+ otp_codes         |         0
+ payment_events    |         1
+ payments          |         1
+ product_colors    |         8
+ products          |         7
+ schema_migrations |         5
+ security_log      |         0
+ sessions          |         0
+ settings          |         9
+ users             |         5
+ variants          |        29
+(17 rows)
+
